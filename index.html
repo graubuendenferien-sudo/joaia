@@ -148,12 +148,12 @@ button, a { touch-action: manipulation; }
   <h2 class="title" id="titel"></h2>
   <div class="dialog">
     <div class="lucia-zeile">
-      <div class="avatar"><img src="lucia.png" alt="Lucia, KI-Assistentin für Graubünden" width="72" height="72"></div>
+      <div class="avatar"><img id="avatar-img" src="lucia.png" alt="Lucia, KI-Assistentin für Graubünden" width="72" height="72"></div>
       <p class="vorstellung" id="vorstellung"></p>
     </div>
     <div class="prompt-karte">
       <div class="prompt-inhalt">
-        <p class="prompt-kicker">Themenvorschlag für den Chat</p>
+        <p class="prompt-kicker" id="kicker"></p>
         <span class="sr-only" id="frage-sr"></span>
         <div class="frage-wrap" aria-hidden="true">
           <p class="frage-platzhalter" id="frage-platzhalter"></p>
@@ -177,11 +177,48 @@ var KONFIG = {
   // Leer = Seite aus dem Campaign-Link.
   zielseite: "",
 
-  topline: "Frag Lucia.",
-  vorstellung: "Allegra, ich bin Lucia, deine KI-Assistentin für Graubünden.",
+  // Standardsprache, wenn weder ?lang= noch ein Sprachpfad im Referrer erkannt wird ("de", "en", "fr", "it").
+  standardSprache: "de",
+
+  // Optional: Überschreibt die Spracheinträge unten für alle Sprachen (leer lassen = Spracheintrag verwenden).
   titel: "",               // Leer = joaia_label aus dem Campaign-Link
-  button: "Lucia fragen",
-  anfuehrung: false        // true = Frage in Guillemets («...»)
+  anfuehrung: false,       // true = Frage in Guillemets («...»)
+
+  // Feste Oberflächentexte je Sprache (Entwürfe EN/FR/IT vor Live-Einsatz freigeben).
+  sprachen: {
+    de: {
+      topline: "Frag Lucia.",
+      vorstellung: "Allegra, ich bin Lucia, deine KI-Assistentin für Graubünden.",
+      kicker: "Themenvorschlag für den Chat",
+      button: "Lucia fragen",
+      avatarAlt: "Lucia, KI-Assistentin für Graubünden",
+      fehler: "Diese Frage ist momentan nicht verfügbar."
+    },
+    en: {
+      topline: "Ask Lucia.",
+      vorstellung: "Allegra, I'm Lucia, your AI assistant for Graubünden.",
+      kicker: "Suggested topic for the chat",
+      button: "Ask Lucia",
+      avatarAlt: "Lucia, AI assistant for Graubünden",
+      fehler: "This question is currently unavailable."
+    },
+    fr: {
+      topline: "Demande à Lucia.",
+      vorstellung: "Allegra, je suis Lucia, ton assistante IA pour les Grisons.",
+      kicker: "Suggestion de sujet pour le chat",
+      button: "Demander à Lucia",
+      avatarAlt: "Lucia, assistante IA pour les Grisons",
+      fehler: "Cette question n'est pas disponible pour le moment."
+    },
+    it: {
+      topline: "Chiedi a Lucia.",
+      vorstellung: "Allegra, sono Lucia, la tua assistente IA per i Grigioni.",
+      kicker: "Suggerimento per la chat",
+      button: "Chiedi a Lucia",
+      avatarAlt: "Lucia, assistente IA per i Grigioni",
+      fehler: "Questa domanda non è al momento disponibile."
+    }
+  }
 };
 /* ===================== AB HIER NICHTS ÄNDERN ========================= */
 
@@ -193,7 +230,30 @@ function pruefeAdresse(adresse, basis) {
   return u;
 }
 
-/* Parameter in der iFrame-Adresse (joaia_..., utm_..., seite) haben Vorrang vor KONFIG. */
+/* Sprache aus ?lang=de|en|fr|it, sonst Fallback über document.referrer (/de/, /en/, /fr/, /it/). */
+function ermittleSprache(konfig, suche, referrer) {
+  var erlaubt = konfig.sprachen || {};
+  function normalisiere(wert) {
+    var code = (wert || "").trim().toLowerCase().slice(0, 2);
+    return Object.prototype.hasOwnProperty.call(erlaubt, code) ? code : "";
+  }
+  var params = new URLSearchParams(suche || "");
+  var ausParam = normalisiere(params.get("lang"));
+  if (ausParam) return ausParam;
+  if (referrer) {
+    try {
+      var ref = new URL(referrer);
+      if (/(^|\.)graubuenden\.ch$/.test(ref.hostname)) {
+        var treffer = ref.pathname.match(/^\/(de|en|fr|it)(?:\/|$)/i);
+        var ausRef = treffer ? normalisiere(treffer[1]) : "";
+        if (ausRef) return ausRef;
+      }
+    } catch (e) {}
+  }
+  return normalisiere(konfig.standardSprache) || "de";
+}
+
+/* Parameter in der iFrame-Adresse (joaia_..., utm_..., seite, lang) haben Vorrang vor KONFIG. */
 function leseKampagne(konfig, suche) {
   var link = pruefeAdresse(konfig.campaignLink.trim());
   var eigene = new URLSearchParams(suche);
@@ -263,23 +323,27 @@ function starteTippAnimation(zielEl, cursorEl, text) {
 
 (function () {
   function el(id) { return document.getElementById(id); }
+  var sprache = ermittleSprache(KONFIG, window.location.search, document.referrer);
+  var texte = KONFIG.sprachen[sprache] || KONFIG.sprachen.de;
+  document.documentElement.lang = sprache;
   try {
     var k = leseKampagne(KONFIG, window.location.search);
-    el("topline").textContent = KONFIG.topline;
-    el("titel").textContent = k.titel || KONFIG.topline;
+    el("topline").textContent = texte.topline;
+    el("titel").textContent = k.titel || texte.topline;
     el("topline").hidden = !k.titel;
-    el("vorstellung").textContent = KONFIG.vorstellung;
-    var volltext = KONFIG.anfuehrung ? ("«" + k.frage + "»") : k.frage;
+    el("vorstellung").textContent = texte.vorstellung;
+    el("kicker").textContent = texte.kicker;
+    el("avatar-img").alt = texte.avatarAlt;
+    var volltext = KONFIG.anfuehrung ? ("\u00AB" + k.frage + "\u00BB") : k.frage;
     el("frage-sr").textContent = volltext;
     el("frage-platzhalter").textContent = volltext;
-    el("cta-text").textContent = KONFIG.button;
+    el("cta-text").textContent = texte.button;
     el("cta").href = k.href;
-    if (el("prompt-link")) el("prompt-link").href = k.href;
     el("modul").hidden = false;
     starteTippAnimation(el("frage-text"), el("cursor"), volltext);
   } catch (fehler) {
     console.error("Joaia-Modul:", fehler.message);
-    el("meldung").textContent = "Diese Frage ist momentan nicht verfügbar.";
+    el("meldung").textContent = texte.fehler;
     el("meldung").hidden = false;
   }
 })();
