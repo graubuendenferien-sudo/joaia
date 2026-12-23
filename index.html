@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frag Lucia (B3 – Frage-Vorschlag (nur CTA klickbar)) | Graubünden Ferien</title>
+<style>
+/* GRF web fonts - from the GitHub organisation (repos.graubuenden.ch) */
+@font-face {
+  font-family: "CircularGraubuendenWeb";
+  src: url("https://repos.graubuenden.ch/fonts/CirculargraubuendenWeb-Book.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "CircularGraubuendenWeb";
+  src: url("https://repos.graubuenden.ch/fonts/CirculargraubuendenWeb-Bold.woff2") format("woff2");
+  font-weight: 600 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "TheMix";
+  src: url("https://repos.graubuenden.ch/fonts/TheMix_500_.woff2") format("woff2");
+  font-weight: 400 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "TheMix";
+  src: url("https://repos.graubuenden.ch/fonts/TheMix_700_.woff2") format("woff2");
+  font-weight: 600 700; font-style: normal; font-display: swap;
+}
+
+:root {
+  --granit: #79775F;
+  --granit-hover: #666450;
+  --granit-50: #C0BFB2;
+  --granit-25: #E0DFD9;
+  --granit-10: #F2F2F0;
+  --granit-5: #F9F9F7;
+  --grf-black: #191813;
+  --grf-black-80: #474642;
+  --font-circular: "CircularGraubuendenWeb", "Circular Std", "CircularStd", "DM Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-mix: "TheMix", "TheMixOsF", "TheMix Plain", "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: auto; }
+body { background: #fff; color: var(--grf-black); font-family: var(--font-circular); font-size: 16px; line-height: 24px; }
+[hidden] { display: none !important; }
+p, h2 { margin: 0; overflow-wrap: anywhere; }
+button, a { touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--granit-hover); outline-offset: 3px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.topline { font-size: clamp(32px, 3.6vw, 42px); font-weight: 700; letter-spacing: -.02em; line-height: 1.24; color: var(--grf-black); }
+.title { margin-top: 2px; font-family: var(--font-mix); font-size: clamp(30px, 3.5vw, 40px); font-weight: 400; line-height: 1.25; color: var(--grf-black); hyphens: auto; -webkit-hyphens: auto; }
+
+/* Primary Button (GRF Styleguide) */
+.cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  flex: none; max-width: 100%; min-height: 50px; padding: 16px 32px;
+  background: var(--granit); color: #fff; border: 1px solid var(--granit); border-radius: 0;
+  font-family: var(--font-circular); font-size: 12px; line-height: 16px; font-weight: 700;
+  letter-spacing: .96px; text-transform: uppercase; text-decoration: none;
+}
+.cta:active { background: var(--granit-hover); border-color: var(--granit-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .cta:hover { background: var(--granit-hover); border-color: var(--granit-hover); }
+}
+.cta svg { flex: none; }
+
+/* Rundes Profilbild von Lucia */
+.avatar {
+  flex: none; width: 72px; height: 72px; border-radius: 50%; overflow: hidden;
+  background: #fff; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--granit-25);
+}
+.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+
+/* Lucias Sprechblase */
+.vorstellung {
+  position: relative; max-width: 34em; padding: 16px 22px;
+  background: var(--granit); color: #fff; font-size: 17px; line-height: 26px;
+}
+.vorstellung::before {
+  content: ""; position: absolute; right: 100%; bottom: 14px;
+  border-style: solid; border-width: 8px 10px 8px 0;
+  border-color: transparent var(--granit) transparent transparent;
+}
+
+/* Tipp-Animation ohne Layout-Springen (Grid-Stapel) */
+.frage-wrap { position: relative; width: 100%; min-width: 0; }
+.frage-platzhalter, .frage-live { width: 100%; margin: 0; overflow-wrap: break-word; text-wrap: balance; }
+.frage-platzhalter { visibility: hidden; pointer-events: none; user-select: none; }
+.frage-live { position: absolute; top: 0; left: 0; right: 0; }
+.cursor {
+  display: inline-block; width: 2px; height: 1.05em; margin-left: 2px;
+  vertical-align: -0.14em; background: var(--granit);
+}
+.cursor.ruht { opacity: 0; }
+
+.meldung { padding: 24px; background: var(--granit-10); color: var(--grf-black); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cta { transition: background-color .15s ease, border-color .15s ease, transform .12s cubic-bezier(.22, 1, .36, 1); }
+  .cta:active { transform: scale(.98); }
+  @keyframes blinken { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .cursor.tippt { animation: blinken .85s steps(1, end) infinite; }
+  .cursor.fertig { animation: blinken .9s steps(1, end) 3; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor { display: none; }
+}
+
+
+/* Variante B3: Starter-Prompt-Karte */
+.modul { padding: 32px 0; }
+.dialog { margin-top: 28px; padding: 36px 40px 40px; background: var(--granit-10); }
+.lucia-zeile { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; }
+.prompt-karte {
+  display: flex; align-items: center; justify-content: space-between; gap: 28px;
+  padding: 24px 28px; background: #fff;
+  border: 1px solid var(--granit-25); border-left: 4px solid var(--granit);
+}
+.prompt-inhalt { min-width: 0; flex: 1 1 auto; }
+.prompt-kicker {
+  margin-bottom: 6px;
+  font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .6px;
+  text-transform: uppercase; color: var(--granit-hover);
+}
+.frage-platzhalter, .frage-live {
+  font-family: var(--font-mix); font-size: clamp(20px, 2.5vw, 27px); line-height: 1.3; color: var(--grf-black);
+}
+@media (max-width: 760px) {
+  .modul { padding: 24px 0; }
+  .dialog { margin-top: 24px; padding: 24px 16px 20px; }
+  .lucia-zeile { align-items: flex-start; gap: 14px; margin-bottom: 22px; }
+  .avatar { width: 56px; height: 56px; }
+  .vorstellung { padding: 12px 16px; font-size: 15px; line-height: 22px; }
+  .vorstellung::before { bottom: auto; top: 18px; }
+  .prompt-karte { display: block; padding: 20px 18px; }
+  .prompt-inhalt { margin-bottom: 20px; }
+  .cta { width: 100%; }
+}
+
+</style>
+</head>
+<body>
+<section class="modul" id="modul" aria-labelledby="titel" hidden>
+  <p class="topline" id="topline"></p>
+  <h2 class="title" id="titel"></h2>
+  <div class="dialog">
+    <div class="lucia-zeile">
+      <div class="avatar"><img src="lucia.png" alt="Lucia, KI-Assistentin für Graubünden" width="72" height="72"></div>
+      <p class="vorstellung" id="vorstellung"></p>
+    </div>
+    <div class="prompt-karte">
+      <div class="prompt-inhalt">
+        <p class="prompt-kicker">Themenvorschlag für den Chat</p>
+        <span class="sr-only" id="frage-sr"></span>
+        <div class="frage-wrap" aria-hidden="true">
+          <p class="frage-platzhalter" id="frage-platzhalter"></p>
+          <p class="frage-live"><span id="frage-text"></span><span class="cursor" id="cursor"></span></p>
+        </div>
+      </div>
+      <a class="cta" id="cta" target="_top" aria-describedby="frage-sr"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg><span id="cta-text"></span></a>
+    </div>
+  </div>
+</section>
+<p class="meldung" id="meldung" role="status" hidden></p>
+<script>
+/* =====================================================================
+   HIER ANPASSEN
+   ===================================================================== */
+var KONFIG = {
+  // Kompletter Campaign-Link aus Joaia. Frage und Titel kommen automatisch daraus.
+  campaignLink: "https://www.graubuenden.ch/?joaia_campaign=6b2b67c4865ed4cfa03f68ef&joaia_campaign_name=Test&joaia_guide=69132df6bf261add2f171e84&joaia_question=It%27s+raining+today%2C+what+can+I+do+with+two+kids%3F&joaia_label=Rainy+day+ideas",
+
+  // Seite, auf der sich Joaia öffnet, z. B. "https://www.graubuenden.ch/de/familienferien".
+  // Leer = Seite aus dem Campaign-Link.
+  zielseite: "",
+
+  topline: "Frag Lucia.",
+  vorstellung: "Allegra, ich bin Lucia, deine KI-Assistentin für Graubünden.",
+  titel: "",               // Leer = joaia_label aus dem Campaign-Link
+  button: "Lucia fragen",
+  anfuehrung: false        // true = Frage in Guillemets («...»)
+};
+/* ===================== AB HIER NICHTS ÄNDERN ========================= */
+
+function pruefeAdresse(adresse, basis) {
+  var u = new URL(adresse, basis);
+  if (u.protocol !== "https:" || !/(^|\.)graubuenden\.ch$/.test(u.hostname)) {
+    throw new Error("Adresse nicht erlaubt (nur https und graubuenden.ch): " + u.href);
+  }
+  return u;
+}
+
+/* Parameter in der iFrame-Adresse (joaia_..., utm_..., seite) haben Vorrang vor KONFIG. */
+function leseKampagne(konfig, suche) {
+  var link = pruefeAdresse(konfig.campaignLink.trim());
+  var eigene = new URLSearchParams(suche);
+  var ausAdresse = eigene.has("joaia_campaign");
+  var params = ausAdresse ? eigene : link.searchParams;
+  ["joaia_campaign", "joaia_guide", "joaia_question"].forEach(function (name) {
+    if (!(params.get(name) || "").trim()) throw new Error("Im Campaign-Link fehlt: " + name);
+  });
+  var seite = eigene.get("seite") || konfig.zielseite.trim();
+  var href = link.href;
+  if (ausAdresse || seite) {
+    var ziel = pruefeAdresse(seite || link.origin + link.pathname, link.origin);
+    params.forEach(function (wert, name) {
+      if (!ausAdresse || /^(joaia|utm)_/.test(name)) ziel.searchParams.set(name, wert);
+    });
+    href = ziel.href;
+  }
+  return {
+    href: href,
+    frage: params.get("joaia_question").trim(),
+    titel: konfig.titel || (params.get("joaia_label") || "").trim()
+  };
+}
+
+function starteTippAnimation(zielEl, cursorEl, text) {
+  var reduziert = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduziert) {
+    zielEl.textContent = text;
+    if (cursorEl) cursorEl.className = "cursor ruht";
+    return;
+  }
+  var timer = null;
+  var gestartet = false;
+  function abspielen() {
+    if (timer) clearTimeout(timer);
+    zielEl.textContent = "";
+    if (cursorEl) cursorEl.className = "cursor tippt";
+    var zeichen = Array.from(text);
+    var i = 0;
+    function naechstes() {
+      if (i < zeichen.length) {
+        zielEl.textContent += zeichen[i];
+        var z = zeichen[i];
+        i += 1;
+        var pause = (z === "," || z === "." || z === "?" || z === "!") ? 120 : 34;
+        timer = setTimeout(naechstes, pause);
+      } else if (cursorEl) {
+        cursorEl.className = "cursor fertig";
+      }
+    }
+    timer = setTimeout(naechstes, 260);
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (eintraege) {
+      if (eintraege[0].isIntersecting && !gestartet) {
+        gestartet = true;
+        abspielen();
+        io.disconnect();
+      }
+    }, { threshold: 0.25 });
+    io.observe(zielEl);
+  } else {
+    abspielen();
+  }
+  window.__luciaReplay = abspielen;
+}
+
+(function () {
+  function el(id) { return document.getElementById(id); }
+  try {
+    var k = leseKampagne(KONFIG, window.location.search);
+    el("topline").textContent = KONFIG.topline;
+    el("titel").textContent = k.titel || KONFIG.topline;
+    el("topline").hidden = !k.titel;
+    el("vorstellung").textContent = KONFIG.vorstellung;
+    var volltext = KONFIG.anfuehrung ? ("«" + k.frage + "»") : k.frage;
+    el("frage-sr").textContent = volltext;
+    el("frage-platzhalter").textContent = volltext;
+    el("cta-text").textContent = KONFIG.button;
+    el("cta").href = k.href;
+    if (el("prompt-link")) el("prompt-link").href = k.href;
+    el("modul").hidden = false;
+    starteTippAnimation(el("frage-text"), el("cursor"), volltext);
+  } catch (fehler) {
+    console.error("Joaia-Modul:", fehler.message);
+    el("meldung").textContent = "Diese Frage ist momentan nicht verfügbar.";
+    el("meldung").hidden = false;
+  }
+})();
+</script>
+<script>
+/* ===== GRF Auto-Height Sender – NICHT VERÄNDERN ===== */
+(function () {
+  var lastHeight = 0, scheduled = false;
+  function getHeight() {
+    var b = document.body;
+    if (!b) return 0;
+    return Math.ceil(Math.max(b.scrollHeight, b.offsetHeight, b.getBoundingClientRect().height));
+  }
+  function send() {
+    scheduled = false;
+    var h = getHeight();
+    if (h > 0 && Math.abs(h - lastHeight) > 1) {
+      lastHeight = h;
+      window.parent.postMessage({ height: h }, '*');
+    }
+  }
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    (window.requestAnimationFrame || setTimeout)(send);
+  }
+  window.addEventListener('load', schedule);
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', schedule);
+  if ('ResizeObserver' in window) new ResizeObserver(schedule).observe(document.body);
+  if ('MutationObserver' in window) new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+  setInterval(send, 1000);
+  schedule();
+})();
+</script>
+</body>
+</html>
