@@ -192,6 +192,7 @@ var KONFIG = {
       topline: "Direkt gefragt.",
       titel: "Tipps für Ferien in Graubünden",
       vorstellung: "Allegra, ich bin Lucia, deine KI-Assistentin für Graubünden.",
+      standardFrage: "Es regnet heute – was kann ich mit zwei Kindern unternehmen?",
       button: "Lucia fragen",
       avatarAlt: "Lucia, KI-Assistentin für Graubünden",
       fehler: "Diese Frage ist momentan nicht verfügbar."
@@ -201,6 +202,7 @@ var KONFIG = {
       topline: "Just ask.",
       titel: "Tips for holidays in Graubünden",
       vorstellung: "Allegra, I'm Lucia, your AI assistant for Graubünden.",
+      standardFrage: "It's raining today, what can I do with two kids?",
       button: "Ask Lucia",
       avatarAlt: "Lucia, AI assistant for Graubünden",
       fehler: "This question is currently unavailable."
@@ -210,6 +212,7 @@ var KONFIG = {
       topline: "Il suffit de demander.",
       titel: "Conseils pour tes vacances dans les Grisons",
       vorstellung: "Allegra, je suis Lucia, ton assistante IA pour les Grisons.",
+      standardFrage: "Il pleut aujourd'hui, que puis-je faire avec deux enfants ?",
       button: "Demander à Lucia",
       avatarAlt: "Lucia, assistante IA pour les Grisons",
       fehler: "Cette question n'est pas disponible pour le moment."
@@ -219,6 +222,7 @@ var KONFIG = {
       topline: "Basta chiedere.",
       titel: "Consigli per le tue vacanze nei Grigioni",
       vorstellung: "Allegra, sono Lucia, la tua assistente IA per i Grigioni.",
+      standardFrage: "Oggi piove, cosa posso fare con due bambini?",
       button: "Chiedi a Lucia",
       avatarAlt: "Lucia, assistente IA per i Grigioni",
       fehler: "Questa domanda non è al momento disponibile."
@@ -275,19 +279,19 @@ function leseKampagne(konfig, suche, texte) {
   ["joaia_campaign", "joaia_guide", "joaia_question"].forEach(function (name) {
     if (!(params.get(name) || "").trim()) throw new Error("Im Campaign-Link fehlt: " + name);
   });
-  var seite = eigene.get("seite") || konfig.zielseite.trim();
-  var href = link.href;
-  if (ausAdresse || seite) {
-    var ziel = pruefeAdresse(seite || link.origin + link.pathname, link.origin);
-    params.forEach(function (wert, name) {
-      if (!ausAdresse || /^(joaia|utm)_/.test(name)) ziel.searchParams.set(name, wert);
-    });
-    href = ziel.href;
-  }
   var s = texte || {};
+  var frage = ausAdresse
+    ? params.get("joaia_question").trim()
+    : ((s.standardFrage || "").trim() || params.get("joaia_question").trim());
+  var seite = eigene.get("seite") || konfig.zielseite.trim();
+  var ziel = pruefeAdresse(seite || link.origin + link.pathname, link.origin);
+  params.forEach(function (wert, name) {
+    if (!ausAdresse || /^(joaia|utm)_/.test(name)) ziel.searchParams.set(name, wert);
+  });
+  if (!ausAdresse && frage) ziel.searchParams.set("joaia_question", frage);
   return {
-    href: href,
-    frage: params.get("joaia_question").trim(),
+    href: ziel.href,
+    frage: frage,
     topline: leseOptionalenText(eigene, "topline", konfig.topline, s.topline),
     titel: leseOptionalenText(eigene, "titel", konfig.titel, s.titel)
   };
