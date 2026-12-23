@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frag Lucia (B3 – Frage-Vorschlag (nur CTA klickbar)) | Graubünden Ferien</title>
+<title>Frag Lucia | Graubünden Ferien</title>
 <style>
 /* GRF web fonts - from the GitHub organisation (repos.graubuenden.ch) */
 @font-face {
@@ -122,11 +122,6 @@ button, a { touch-action: manipulation; }
   border: 1px solid var(--granit-25); border-left: 4px solid var(--granit);
 }
 .prompt-inhalt { min-width: 0; flex: 1 1 auto; }
-.prompt-kicker {
-  margin-bottom: 6px;
-  font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .6px;
-  text-transform: uppercase; color: var(--granit-hover);
-}
 .frage-platzhalter, .frage-live {
   font-family: var(--font-mix); font-size: clamp(20px, 2.5vw, 27px); line-height: 1.3; color: var(--grf-black);
 }
@@ -155,7 +150,6 @@ button, a { touch-action: manipulation; }
     </div>
     <div class="prompt-karte">
       <div class="prompt-inhalt">
-        <p class="prompt-kicker" id="kicker"></p>
         <span class="sr-only" id="frage-sr"></span>
         <div class="frage-wrap" aria-hidden="true">
           <p class="frage-platzhalter" id="frage-platzhalter"></p>
@@ -194,37 +188,37 @@ var KONFIG = {
   // Feste Oberflächentexte je Sprache (Entwürfe EN/FR/IT vor Live-Einsatz freigeben).
   sprachen: {
     de: {
+      seitenTitel: "Frag Lucia | Graubünden Ferien",
       topline: "Direkt gefragt.",
       titel: "Tipps für Ferien in Graubünden",
       vorstellung: "Allegra, ich bin Lucia, deine KI-Assistentin für Graubünden.",
-      kicker: "Themenvorschlag für den Chat",
       button: "Lucia fragen",
       avatarAlt: "Lucia, KI-Assistentin für Graubünden",
       fehler: "Diese Frage ist momentan nicht verfügbar."
     },
     en: {
+      seitenTitel: "Ask Lucia | Graubünden Ferien",
       topline: "Just ask.",
       titel: "Tips for holidays in Graubünden",
       vorstellung: "Allegra, I'm Lucia, your AI assistant for Graubünden.",
-      kicker: "Suggested topic for the chat",
       button: "Ask Lucia",
       avatarAlt: "Lucia, AI assistant for Graubünden",
       fehler: "This question is currently unavailable."
     },
     fr: {
+      seitenTitel: "Demande à Lucia | Graubünden Ferien",
       topline: "Il suffit de demander.",
       titel: "Conseils pour tes vacances dans les Grisons",
       vorstellung: "Allegra, je suis Lucia, ton assistante IA pour les Grisons.",
-      kicker: "Suggestion de sujet pour le chat",
       button: "Demander à Lucia",
       avatarAlt: "Lucia, assistante IA pour les Grisons",
       fehler: "Cette question n'est pas disponible pour le moment."
     },
     it: {
+      seitenTitel: "Chiedi a Lucia | Graubünden Ferien",
       topline: "Basta chiedere.",
       titel: "Consigli per le tue vacanze nei Grigioni",
       vorstellung: "Allegra, sono Lucia, la tua assistente IA per i Grigioni.",
-      kicker: "Suggerimento per la chat",
       button: "Chiedi a Lucia",
       avatarAlt: "Lucia, assistente IA per i Grigioni",
       fehler: "Questa domanda non è al momento disponibile."
@@ -347,6 +341,7 @@ function starteTippAnimation(zielEl, cursorEl, text) {
   var sprache = ermittleSprache(KONFIG, window.location.search, document.referrer);
   var texte = KONFIG.sprachen[sprache] || KONFIG.sprachen.de;
   document.documentElement.lang = sprache;
+  if (texte.seitenTitel) document.title = texte.seitenTitel;
   try {
     var k = leseKampagne(KONFIG, window.location.search, texte);
     var hatTopline = Boolean(k.topline);
@@ -359,7 +354,6 @@ function starteTippAnimation(zielEl, cursorEl, text) {
     el("modul").classList.toggle("ohne-kopf", !hatTopline && !hatTitel);
     el("modul").setAttribute("aria-labelledby", hatTitel ? "titel" : (hatTopline ? "topline" : "vorstellung"));
     el("vorstellung").textContent = texte.vorstellung;
-    el("kicker").textContent = texte.kicker;
     el("avatar-img").alt = texte.avatarAlt;
     var volltext = KONFIG.anfuehrung ? ("\u00AB" + k.frage + "\u00BB") : k.frage;
     el("frage-sr").textContent = volltext;
